@@ -32,7 +32,7 @@ export const LEGAL = {
       {
         h: 'Analytics and advertising',
         p: [
-          'We may use privacy-respecting analytics to understand overall traffic, such as which pages are visited. If we introduce advertising or additional analytics in the future, we will update this policy and explain what is collected and why.',
+          'We may use privacy-respecting analytics to understand overall traffic, such as which pages are visited. If we show advertising, it will be provided by third-party vendors, including Google. Third-party vendors, including Google, use cookies to serve ads based on a user’s previous visits to this or other websites. Google’s use of advertising cookies enables it and its partners to serve ads to you based on your visit to this site and other sites on the internet. You can opt out of personalized advertising by visiting Google Ads Settings (adssettings.google.com) or aboutads.info. Your images, CVs and profile text are never shared with advertisers, because they are processed only in your browser.',
         ],
       },
       {

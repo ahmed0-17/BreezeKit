@@ -87,6 +87,9 @@ export default function Navbar() {
             const items = TOOLS.filter((t) => t.group === g.key);
             return <NavMenu key={g.key} label={g.label} items={items} active={items.some((t) => t.path === pathname)} />;
           })}
+          <NavLink to="/blog" className={({ isActive }) => `flex h-10 items-center rounded-xl px-3.5 text-sm font-semibold transition-colors ${isActive ? 'bg-brand-soft text-brand' : 'text-ink-2 hover:bg-surface-2 hover:text-ink'}`}>
+            Blog
+          </NavLink>
         </nav>
 
         <div className="flex items-center gap-1">
@@ -123,6 +126,9 @@ export default function Navbar() {
               ))}
             </div>
           ))}
+          <NavLink to="/blog" className={mobileLink}>
+            Blog &amp; guides
+          </NavLink>
         </nav>
       )}
     </header>

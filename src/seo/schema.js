@@ -82,3 +82,19 @@ export function breadcrumbSchema(items) {
 }
 
 export const canonical = abs;
+
+export function articleSchema({ title, description, path, date }) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    headline: title,
+    description,
+    datePublished: date,
+    dateModified: date,
+    mainEntityOfPage: abs(path),
+    image: ogImageUrl,
+    inLanguage: 'en',
+    author: { '@type': 'Organization', name: SITE.name, url: SITE.url },
+    publisher: { '@id': `${SITE.url}/#organization` },
+  };
+}

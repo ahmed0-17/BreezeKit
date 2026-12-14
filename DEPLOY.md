@@ -56,3 +56,7 @@ Add the domain in your host, enable HTTPS, then redirect `www` to the non-www (o
 - The AI model for the background remover (about 65 MB) is generated into `public/vendor/` by `npm run build` / `npm run dev` from npm packages. It is self-hosted, so no third-party request is made.
 - Every file is under 25 MB (Cloudflare Pages limit).
 - Do not add a strict Content-Security-Policy without allowing `wasm-unsafe-eval` and `blob:` workers, or the background remover will break.
+
+## Cloudflare (Workers Static Assets)
+
+`wrangler.jsonc` is included. In Cloudflare use Build command `npm run build` and Deploy command `npx wrangler deploy`. Set `NODE_VERSION=20`.

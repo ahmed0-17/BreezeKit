@@ -5,6 +5,7 @@ import { VARIANTS } from '../../data/variants';
 import { GROUPS, SITE, TOOLS } from '../../config/site';
 
 const COMPANY = [
+  { to: '/blog', label: 'Blog & guides' },
   { to: '/about', label: 'About us' },
   { to: '/contact', label: 'Contact' },
   { to: '/privacy', label: 'Privacy Policy' },
