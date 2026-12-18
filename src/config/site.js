@@ -75,7 +75,7 @@ export const TOOLS = [
     path: '/linkedin-profile-reviewer',
     name: 'LinkedIn Profile Reviewer',
     nav: 'LinkedIn Reviewer',
-    short: 'Upload your LinkedIn PDF or paste your profile to see your profile level, what is missing and what is good.',
+    short: 'Upload your LinkedIn profile PDF to see your profile level, what is missing and what is good.',
     icon: BriefcaseBusiness,
   },
 ];

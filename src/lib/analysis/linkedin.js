@@ -9,6 +9,14 @@ export const MANUAL_CHECKS = [
   'Keep your photo, headline and location consistent with your CV.',
 ];
 
+const PDF_MANUAL = [
+  'Add 15 to 30 skills (LinkedIn’s PDF only shows your top 3) and pin the 3 most relevant ones.',
+  'Pin your best project, post or portfolio link in the Featured section.',
+  'Ask 2 or 3 managers, teachers or clients for a short recommendation.',
+  'Post or comment once or twice a week so your profile stays active.',
+  'Grow your network toward 500+ connections in your field.',
+];
+
 export function profileLevel(score) {
   if (score >= 80) return { label: 'All-Star', sub: 'Strong, recruiter-ready profile', tone: 'ok' };
   if (score >= 60) return { label: 'Advanced', sub: 'Good base, a few gaps to close', tone: 'ok' };
@@ -34,7 +42,7 @@ function suggestHeadlines(role, label, skills, found) {
   ].map((h) => (h.length > 220 ? `${h.slice(0, 217)}...` : h));
 }
 
-export function analyzeLinkedIn({ role, customRole, profile, urlInfo, autoDetected }) {
+export function analyzeLinkedIn({ role, customRole, profile, urlInfo, autoDetected, fromPdf = false }) {
   const label = roleLabel(role, customRole);
   const head = profile.headline;
   const about = profile.about;
@@ -118,7 +126,7 @@ export function analyzeLinkedIn({ role, customRole, profile, urlInfo, autoDetect
   if (wc.caps.length) checks.push(check('about', 1, Math.max(0.2, 1 - wc.caps.length * 0.2), 'Tool names written incorrectly', wc.caps.map((t) => `${t.found} → ${t.correct}`).join(', '), 'Use official spellings of tools.'));
   if (evidence.unproven.length >= 3 && skills.length >= 5) checks.push(check('skills', 3, Math.max(0.2, 1 - evidence.unproven.length / skills.length), `${evidence.unproven.length} listed skills are not shown in About or Experience`, evidence.unproven.slice(0, 8).join(', '), 'Mention your key skills inside role descriptions so endorsements have proof.'));
   if (timeline.gaps.length) checks.push(check('experience', 1, 0.4, `Possible gap of ${timeline.gaps[0].months} months in your timeline`, '', 'Add what you did in the gap (study, freelance, projects).'));
-  checks.push(check('skills', 4, Math.min(1, profile.skillsTotal / 15), `${profile.skillsTotal} skill${profile.skillsTotal === 1 ? '' : 's'} found`,
+  if (!fromPdf) checks.push(check('skills', 4, Math.min(1, profile.skillsTotal / 15), `${profile.skillsTotal} skill${profile.skillsTotal === 1 ? '' : 's'} found`,
     'Aim for 15 to 30 relevant skills (max 50).', 'Add more skills that match your target role. Recruiters filter by skills.'));
   if (keywords.length) {
     checks.push(check('skills', 6, Math.min(1, kwSkills.found.length / Math.max(5, keywords.length * 0.4)),
@@ -140,12 +148,14 @@ if (urlInfo) {
       'Grow to 500+ by connecting with classmates, colleagues, recruiters and people in your field.'));
   }
   checks.push(check('profile', 2, has.education ? 1 : 0, has.education ? 'Education section found' : 'Education section not found', '', 'Add your degree, institution and dates.'));
-  checks.push(check('profile', 2, has.featured ? 1 : 0, has.featured ? 'Featured section found' : 'Featured section not found', '', 'Pin your best project, post, article or portfolio link under Featured.'));
-  checks.push(check('profile', 2, has.recommendations ? 1 : 0, has.recommendations ? 'Recommendations found' : 'No recommendations found', '', 'Ask 2 or 3 managers, teachers or clients to write a short recommendation.'));
+  if (!fromPdf) checks.push(check('profile', 2, has.featured ? 1 : 0, has.featured ? 'Featured section found' : 'Featured section not found', '', 'Pin your best project, post, article or portfolio link under Featured.'));
+  if (!fromPdf) checks.push(check('profile', 2, has.recommendations ? 1 : 0, has.recommendations ? 'Recommendations found' : 'No recommendations found', '', 'Ask 2 or 3 managers, teachers or clients to write a short recommendation.'));
   const extras = [has.certifications, has.projects, has.volunteering].filter(Boolean).length;
   checks.push(check('profile', 1, Math.min(1, extras / 2), `${extras} extra section${extras === 1 ? '' : 's'} (certifications, projects, volunteering)`, '',
     'Add certifications, projects or volunteering to show proof of skills.'));
-  if (has.activity) {
+  if (fromPdf) {
+    // activity is not part of the PDF export
+  } else if (has.activity) {
     checks.push(check('profile', 1, profile.activityRecent === false ? 0.3 : 1, profile.activityRecent === false ? 'No recent activity' : 'Activity section present', '',
       'Post or comment once or twice a week. Active profiles get more views.'));
   } else {
@@ -176,7 +186,7 @@ if (urlInfo) {
     keywords: { found: kwAll.found, missing: kwAll.missing, total: keywords.length },
     noKeywordList: !keywords.length,
     headlines: suggestHeadlines(role, label, skills, kwAll.found),
-    manual: MANUAL_CHECKS,
+    manual: fromPdf ? [...PDF_MANUAL, ...MANUAL_CHECKS] : MANUAL_CHECKS,
     insights: {
       weakBullets: bi.weak,
       strongBullets: bi.strong,

@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { EXT_BY_MIME, splitName } from '../utils/files';
 import { decode, readSize, renderImage, toBlob } from './useCanvasEngine';
 
-const MAX_SIDE = 4096;
+const MAX_SIDE = 2048;
+const PUBLIC_PATH = () => `${window.location.origin}/vendor/imgly/`;
 const cutouts = new WeakMap();
 const listeners = new Set();
 const fetches = new Map();
@@ -51,7 +52,7 @@ async function cutout(file) {
   const removeBackground = lib.removeBackground || lib.default;
   try {
     return await removeBackground(source, {
-      publicPath: `${window.location.origin}/vendor/imgly/`,
+      publicPath: PUBLIC_PATH(),
       model: 'small',
       output: { format: 'image/png', quality: 1 },
       progress: onProgress,
@@ -103,6 +104,13 @@ async function compose(file, cut, { bg, color, format }) {
   } finally {
     if (typeof img.close === 'function') img.close();
   }
+}
+
+export function preloadBackgroundModel() {
+  if (typeof window === 'undefined') return;
+  loadLib()
+    .then((lib) => (lib.preload ? lib.preload({ publicPath: PUBLIC_PATH(), model: 'small', progress: () => {} }) : null))
+    .catch(() => {});
 }
 
 export function useBackgroundRemoval() {

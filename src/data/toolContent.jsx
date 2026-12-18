@@ -98,14 +98,14 @@ export const TOOL_CONTENT = {
     seo: {
       title: 'LinkedIn Profile Checker – Free Profile Review & Score | BreezeKit',
       description:
-        'Free LinkedIn profile checker. Upload your profile PDF or paste your text to see your profile level, what is missing and what is already good for your target role. Private, no login.',
+        'Free LinkedIn profile checker. Upload your LinkedIn profile PDF to see your profile level, what is missing and what is already good for your target role. Private, no login.',
     },
     h1: 'Free LinkedIn Profile Checker',
     intro:
-      'Add your profile link, copy your profile text once and get your profile level, what is missing and what is already working for the role you want.',
+      'Download your profile as a PDF, upload it and get your profile level, what is missing and what is already working for the role you want.',
     steps: [
-      { title: 'Add your profile link (optional)', text: 'Enter your linkedin.com/in/ link so we can check that your URL is clean and custom. If you upload the PDF, we can often find it there.' },
-      { title: 'Upload your profile PDF or paste text', text: 'On LinkedIn choose Resources → Save to PDF and upload the file here, or press Ctrl+A then Ctrl+C on your profile and paste it. LinkedIn blocks other sites from reading profiles, so this is how we read yours privately.' },
+      { title: 'Download your profile as PDF', text: 'On LinkedIn open your profile, choose Resources → Save to PDF and keep the file.' },
+      { title: 'Upload the PDF here', text: 'LinkedIn blocks other sites from reading profiles, so the PDF is how we read yours. It is processed in your browser and never uploaded.' },
       { title: 'Get your level and fixes', text: 'See your profile level, a score for each section, what is good, what is missing and headline templates.' },
     ],
     features: [
@@ -117,11 +117,11 @@ export const TOOL_CONTENT = {
       { icon: InfinityIcon, title: 'Free to use', text: 'No account and no limits. Review as many times as you like.' },
     ],
     faqs: [
-      { q: 'Can you read my profile from the link alone?', a: 'No tool can do that reliably. LinkedIn requires login and blocks other websites from reading profiles. You download your profile as a PDF (Resources → Save to PDF) and upload it, or copy and paste your profile text once. The review runs privately in your browser.' },
+      { q: 'Can you read my profile from the link alone?', a: 'No tool can do that reliably. LinkedIn requires login and blocks other websites from reading profiles, so you download your profile as a PDF (Resources → Save to PDF) and upload it. We never ask for your link or login.' },
       { q: 'Do I need to share my LinkedIn password?', a: 'Never. We do not ask for it and cannot access your account.' },
       { q: 'Is the review powered by AI?', a: 'No. It is a rule-based checker built on common LinkedIn best practices such as headline length, keywords, measurable results and a custom URL.' },
       { q: 'What do the profile levels mean?', a: 'Beginner, Intermediate, Advanced and All-Star are based on your score. They are our own guidance levels, not an official LinkedIn rating.' },
-      { q: 'Why can some items show as missing?', a: 'If you copied only part of the page, sections such as Featured or Recommendations may not be in the pasted text. Scroll to the bottom and copy again.' },
+      { q: 'Why can some items show as missing?', a: 'The LinkedIn PDF only includes your top 3 skills and leaves out Featured, Recommendations and activity. Those are listed under Check these manually and are not counted in your score.' },
       { q: 'Will this get me more profile views?', a: 'A complete, keyword-aware profile makes you easier to find, but results depend on your field, location and activity. Treat the score as guidance, not a guarantee.' },
     ],
     article: {

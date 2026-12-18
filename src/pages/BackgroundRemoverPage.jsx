@@ -1,11 +1,11 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { LoaderCircle } from 'lucide-react';
 import ToolPageLayout from '../components/layout/ToolPageLayout';
 import DropZone from '../components/workspace/DropZone';
 import CutoutCard from '../components/workspace/CutoutCard';
 import BatchActions from '../components/workspace/BatchActions';
 import { ChoiceGrid, ColorField, OptionsPanel } from '../components/ui/Controls';
-import { useBackgroundRemoval } from '../hooks/useBackgroundRemoval';
+import { preloadBackgroundModel, useBackgroundRemoval } from '../hooks/useBackgroundRemoval';
 import { useFileQueue, useReprocessOnChange } from '../hooks/useFileQueue';
 
 const BACKGROUNDS = [
@@ -24,6 +24,20 @@ const FORMATS = [
 export default function BackgroundRemoverPage() {
   const { process, progress } = useBackgroundRemoval();
   const { items, addFiles, reprocessAll, remove, reset } = useFileQueue(process, 1);
+
+  useEffect(() => {
+    try {
+      if (!window.crossOriginIsolated && !sessionStorage.getItem('bk-iso')) {
+        sessionStorage.setItem('bk-iso', '1');
+        window.location.reload();
+        return undefined;
+      }
+    } catch (e) {
+      /* storage unavailable */
+    }
+    const t = setTimeout(preloadBackgroundModel, 800);
+    return () => clearTimeout(t);
+  }, []);
 
   const [bg, setBg] = useState('transparent');
   const [color, setColor] = useState('#2563eb');

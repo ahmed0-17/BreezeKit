@@ -1,10 +1,9 @@
-import { useRef, useState } from 'react';
-import { Check, ClipboardPaste, Copy, ExternalLink, FileUp, Link2, LoaderCircle, ScanSearch, ShieldCheck, Sparkles } from 'lucide-react';
-import { Segmented } from '../components/ui/Controls';
-import { extractTextFromFile } from '../lib/extractText';
+import { useEffect, useRef, useState } from 'react';
+import { Check, CircleCheck, Copy, FileUp, LoaderCircle, ScanSearch, ShieldCheck, Sparkles } from 'lucide-react';
+import { extractTextFromFile, prefetchPdfEngine } from '../lib/extractText';
 import ToolPageLayout from '../components/layout/ToolPageLayout';
 import Button from '../components/ui/Button';
-import RolePicker, { TextArea, inputClass } from '../components/review/RolePicker';
+import RolePicker from '../components/review/RolePicker';
 import ReportView from '../components/review/ReportView';
 import { OTHER_ROLE } from '../data/roles';
 import { analyzeLinkedIn, linkedInReportText } from '../lib/analysis/linkedin';
@@ -71,11 +70,11 @@ function Extras({ report }) {
             <dd className="font-medium capitalize text-ink">{r.sections.length ? r.sections.join(', ') : 'None'}</dd>
           </div>
         </dl>
-        <p className="mt-3 text-xs text-ink-3">If something looks wrong, copy the full page again (scroll to the bottom first) and re-run the review.</p>
+        <p className="mt-3 text-xs text-ink-3">If something looks wrong, download a fresh PDF from your profile and run the review again.</p>
       </section>
       <section className="card p-5 sm:p-6">
         <h3 className="text-lg font-bold text-ink">Check these manually</h3>
-        <p className="mt-1 text-sm text-ink-3">We cannot see images from text, so these are not in your score.</p>
+        <p className="mt-1 text-sm text-ink-3">LinkedIn's PDF does not include these, so they are not in your score.</p>
         <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sm text-ink-2">
           {report.manual.map((m) => (
             <li key={m}>{m}</li>
@@ -87,36 +86,41 @@ function Extras({ report }) {
 }
 
 export default function LinkedInReviewerPage() {
-  const [link, setLink] = useState('');
   const [role, setRole] = useState('auto');
   const [customRole, setCustomRole] = useState('');
-  const [pasted, setPasted] = useState('');
-  const [source, setSource] = useState('pdf');
+  const [text, setText] = useState('');
   const [fileName, setFileName] = useState('');
   const [reading, setReading] = useState(false);
   const [over, setOver] = useState(false);
-  const inputRef = useRef(null);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState('');
   const [report, setReport] = useState(null);
+  const inputRef = useRef(null);
   const topRef = useRef(null);
 
+  useEffect(() => {
+    prefetchPdfEngine();
+  }, []);
+
   const scrollTop = () => requestAnimationFrame(() => topRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
-  const urlInfo = parseLinkedInUrl(link);
-  const linkBad = submitted && !!link.trim() && !urlInfo;
 
   const readFile = async (file) => {
-    if (!file) return;
+    if (!file || reading) return;
     setError('');
     setReading(true);
     try {
-      const text = await extractTextFromFile(file);
-      setPasted(text);
+      const extracted = await extractTextFromFile(file, { pdfOnly: true, maxPages: 10 });
+      const profile = parseProfile(extracted);
+      const looksRight = profile.pdfMode || /top skills/i.test(extracted);
+      if (!looksRight) {
+        throw new Error('This does not look like a LinkedIn profile PDF. Open your profile, click Resources → Save to PDF, and upload that file.');
+      }
+      setText(extracted);
       setFileName(file.name);
     } catch (e) {
-      setPasted('');
+      setText('');
       setFileName('');
-      setError(e?.message || 'Could not read this file. Try pasting your profile text instead.');
+      setError(e?.message || 'Could not read this file. Please download your profile PDF again and retry.');
     } finally {
       setReading(false);
       if (inputRef.current) inputRef.current.value = '';
@@ -126,29 +130,28 @@ export default function LinkedInReviewerPage() {
   const analyze = () => {
     setSubmitted(true);
     setError('');
-    if (link.trim() && !urlInfo) return;
     if (role === OTHER_ROLE && !customRole.trim()) return;
-    if (pasted.trim().length < 150) {
-      setError(source === 'pdf' ? 'Upload your LinkedIn profile PDF first (Profile → More → Save to PDF).' : 'Paste your profile text first. Open your profile, press Ctrl+A then Ctrl+C, and paste it in the box.');
+    if (!text) {
+      setError('Upload your LinkedIn profile PDF first (Resources → Save to PDF).');
       return;
     }
     try {
-      const profile = parseProfile(pasted);
+      const profile = parseProfile(text);
       let finalRole = role;
       let auto = false;
       if (role === 'auto') {
         finalRole = detectRole(profile);
         auto = true;
         if (!finalRole) {
-          setError('We could not tell which role you are aiming for. Please pick your desired role from the list.');
+          setError('We could not tell which role you are aiming for from your profile. Please pick your desired role from the list.');
           return;
         }
       }
-      const info = urlInfo || parseLinkedInUrl(profile.linkedinUrl);
-      setReport(analyzeLinkedIn({ role: finalRole, customRole, profile, urlInfo: info, autoDetected: auto }));
+      const info = parseLinkedInUrl(profile.linkedinUrl);
+      setReport(analyzeLinkedIn({ role: finalRole, customRole, profile, urlInfo: info, autoDetected: auto, fromPdf: true }));
       scrollTop();
     } catch {
-      setError('Something went wrong while reviewing your profile. Please copy the page text again and retry.');
+      setError('Something went wrong while reviewing this profile. Please download a fresh PDF from LinkedIn and try again.');
     }
   };
 
@@ -170,24 +173,50 @@ export default function LinkedInReviewerPage() {
         />
       ) : (
         <div className="card mx-auto max-w-3xl space-y-6 p-5 sm:p-8">
-          <div>
-            <label htmlFor="li-link" className="mb-2 block text-sm font-semibold text-ink">
-              Your LinkedIn profile link <span className="font-normal text-ink-3">(optional with PDF)</span>
-            </label>
-            <div className="relative">
-              <Link2 size={17} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-4" aria-hidden="true" />
-              <input
-                id="li-link"
-                type="url"
-                inputMode="url"
-                value={link}
-                onChange={(e) => setLink(e.target.value)}
-                placeholder="https://www.linkedin.com/in/your-name"
-                aria-invalid={linkBad}
-                className={`${inputClass} h-11 pl-10 ${linkBad ? 'border-err-ink' : ''}`}
-              />
-            </div>
-            {linkBad && <p className="mt-1.5 text-xs font-medium text-err-ink">Enter a link like linkedin.com/in/your-name.</p>}
+          <div className="rounded-2xl border border-brand/25 bg-brand-soft p-4 text-sm text-ink-2">
+            <p className="flex items-center gap-2 font-semibold text-ink">
+              <FileUp size={17} className="text-brand" /> How to get your profile PDF
+            </p>
+            <ol className="mt-1.5 list-decimal space-y-0.5 pl-5 leading-relaxed">
+              <li>Open your LinkedIn profile.</li>
+              <li>Click <strong>Resources</strong> (or <strong>More</strong>) → <strong>Save to PDF</strong>.</li>
+              <li>Upload the downloaded file below.</li>
+            </ol>
+          </div>
+
+          <div
+            onDragOver={(e) => {
+              e.preventDefault();
+              setOver(true);
+            }}
+            onDragLeave={() => setOver(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setOver(false);
+              readFile(e.dataTransfer.files?.[0]);
+            }}
+            className={`flex flex-col items-center rounded-2xl border-2 border-dashed px-4 py-8 text-center transition-colors ${over ? 'border-brand bg-brand-soft' : 'border-line bg-surface-2'}`}
+          >
+            {reading ? (
+              <LoaderCircle size={28} className="animate-spin text-brand" aria-label="Reading file" />
+            ) : fileName ? (
+              <CircleCheck size={28} className="text-ok" aria-hidden="true" />
+            ) : (
+              <FileUp size={28} className="text-brand" aria-hidden="true" />
+            )}
+            <p className="mt-3 break-all text-sm font-semibold text-ink">{reading ? 'Reading your PDF…' : fileName || 'Drop your LinkedIn profile PDF here'}</p>
+            <p className="mt-1 text-xs text-ink-3">PDF only · up to 10 MB · read in your browser, never uploaded</p>
+            <Button variant="secondary" size="sm" className="mt-4" disabled={reading} onClick={() => inputRef.current?.click()}>
+              {fileName ? 'Choose another PDF' : 'Choose PDF'}
+            </Button>
+            <input
+              ref={inputRef}
+              type="file"
+              accept=".pdf,application/pdf"
+              className="sr-only"
+              aria-label="Upload LinkedIn profile PDF"
+              onChange={(e) => readFile(e.target.files?.[0])}
+            />
           </div>
 
           <RolePicker
@@ -200,94 +229,6 @@ export default function LinkedInReviewerPage() {
             hideLevel
           />
 
-          <div>
-            <p className="mb-2 text-sm font-semibold text-ink">Add your profile</p>
-            <Segmented
-              value={source}
-              onChange={(v) => {
-                setSource(v);
-                setError('');
-              }}
-              options={[
-                { value: 'pdf', label: 'Upload profile PDF' },
-                { value: 'paste', label: 'Paste text' },
-              ]}
-            />
-          </div>
-
-          {source === 'pdf' ? (
-            <div>
-              <div className="rounded-2xl border border-brand/25 bg-brand-soft p-4 text-sm text-ink-2">
-                <p className="flex items-center gap-2 font-semibold text-ink">
-                  <FileUp size={17} className="text-brand" /> Download your profile as PDF
-                </p>
-                <p className="mt-1.5 leading-relaxed">
-                  Open your LinkedIn profile, click <strong>Resources</strong> (or <strong>More</strong>) → <strong>Save to PDF</strong>, then upload that file here.
-                  {urlInfo && (
-                    <>
-                      {' '}
-                      <a href={urlInfo.url} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-0.5 font-medium text-brand underline">
-                        Open my profile <ExternalLink size={12} />
-                      </a>
-                    </>
-                  )}
-                </p>
-              </div>
-              <div
-                onDragOver={(e) => {
-                  e.preventDefault();
-                  setOver(true);
-                }}
-                onDragLeave={() => setOver(false)}
-                onDrop={(e) => {
-                  e.preventDefault();
-                  setOver(false);
-                  readFile(e.dataTransfer.files?.[0]);
-                }}
-                className={`mt-4 flex flex-col items-center rounded-2xl border-2 border-dashed px-4 py-8 text-center transition-colors ${over ? 'border-brand bg-brand-soft' : 'border-line bg-surface-2'}`}
-              >
-                {reading ? <LoaderCircle size={28} className="animate-spin text-brand" aria-label="Reading file" /> : <FileUp size={28} className="text-brand" aria-hidden="true" />}
-                <p className="mt-3 text-sm font-semibold text-ink">{fileName || 'Drop your LinkedIn PDF here'}</p>
-                <p className="mt-1 text-xs text-ink-3">PDF, DOCX or TXT · up to 10 MB · read in your browser</p>
-                <Button variant="secondary" size="sm" className="mt-4" disabled={reading} onClick={() => inputRef.current?.click()}>
-                  {fileName ? 'Choose another file' : 'Choose file'}
-                </Button>
-                <input
-                  ref={inputRef}
-                  type="file"
-                  accept=".pdf,.docx,.txt,application/pdf,text/plain"
-                  className="sr-only"
-                  aria-label="Upload LinkedIn profile PDF"
-                  onChange={(e) => readFile(e.target.files?.[0])}
-                />
-              </div>
-              {pasted && fileName && <p className="mt-2 text-xs text-ok-ink">Text extracted ({pasted.length.toLocaleString()} characters).</p>}
-            </div>
-          ) : (
-            <>
-              <div className="rounded-2xl border border-brand/25 bg-brand-soft p-4 text-sm text-ink-2">
-                <p className="flex items-center gap-2 font-semibold text-ink">
-                  <ClipboardPaste size={17} className="text-brand" /> Copy your profile text
-                </p>
-                <p className="mt-1.5 leading-relaxed">
-                  Open your profile, scroll to the bottom, press <kbd className="rounded bg-surface px-1.5 py-0.5 text-xs font-semibold">Ctrl+A</kbd> then{' '}
-                  <kbd className="rounded bg-surface px-1.5 py-0.5 text-xs font-semibold">Ctrl+C</kbd> (Cmd on Mac), and paste below.
-                </p>
-              </div>
-              <TextArea
-                label="Paste your profile text"
-                value={pasted}
-                onChange={(v) => {
-                  setPasted(v);
-                  setFileName('');
-                }}
-                rows={9}
-                maxLength={60000}
-                placeholder="Paste the copied profile page here…"
-              />
-            </>
-          )}
-
           {error && (
             <p role="alert" className="rounded-xl bg-err-soft px-4 py-3 text-sm font-medium text-err-ink">
               {error}
@@ -298,7 +239,7 @@ export default function LinkedInReviewerPage() {
             <ScanSearch size={18} /> Review my profile
           </Button>
           <p className="flex items-center justify-center gap-1.5 text-center text-xs text-ink-3">
-            <ShieldCheck size={14} className="text-ok" /> Runs in your browser. We never ask for your LinkedIn login.
+            <ShieldCheck size={14} className="text-ok" /> Runs in your browser. We never ask for your LinkedIn login or link.
           </p>
         </div>
       )}

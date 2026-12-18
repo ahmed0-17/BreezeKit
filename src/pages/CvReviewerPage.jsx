@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { FileUp, LoaderCircle, ScanSearch, ShieldCheck } from 'lucide-react';
 import ToolPageLayout from '../components/layout/ToolPageLayout';
 import Button from '../components/ui/Button';
@@ -7,7 +7,7 @@ import RolePicker, { TextArea } from '../components/review/RolePicker';
 import ReportView from '../components/review/ReportView';
 import { OTHER_ROLE } from '../data/roles';
 import { analyzeCv, cvReportText } from '../lib/analysis/cv';
-import { extractTextFromFile } from '../lib/extractText';
+import { extractTextFromFile, prefetchPdfEngine } from '../lib/extractText';
 
 const SOURCES = [
   { value: 'upload', label: 'Upload file' },
@@ -15,6 +15,10 @@ const SOURCES = [
 ];
 
 export default function CvReviewerPage() {
+  useEffect(() => {
+    prefetchPdfEngine();
+  }, []);
+
   const [role, setRole] = useState('');
   const [customRole, setCustomRole] = useState('');
   const [level, setLevel] = useState('junior');
@@ -36,7 +40,7 @@ export default function CvReviewerPage() {
     setError('');
     setReading(true);
     try {
-      const extracted = await extractTextFromFile(file);
+      const extracted = await extractTextFromFile(file, { maxPages: 5 });
       setText(extracted);
       setFileName(file.name);
     } catch (e) {
